@@ -239,7 +239,7 @@ export default function MarketplacePage() {
                     </div>
 
                     <span className="tabular-nums rounded-full border border-[#247BA0]/20 bg-white/85 px-2.5 py-1 text-xs font-extrabold text-[#102C39]">
-                      {offer.cost} {offer.cost === 1 ? "cr" : "cr"}
+                      {offer.cost} cr
                     </span>
                   </div>
 

@@ -103,10 +103,17 @@ export default function MentorDeskPage() {
       }));
       return;
     }
-    if (queuedSlots.includes(startMs)) {
+    const durationMs = durationMinutes * 60_000;
+    const endMs = startMs + durationMs;
+    if (
+      queuedSlots.some(
+        (existingStart) =>
+          existingStart < endMs && startMs < existingStart + durationMs,
+      )
+    ) {
       setFieldErrors((prev) => ({
         ...prev,
-        slots: "Duplicate slot start time.",
+        slots: "Queued time slots cannot duplicate or overlap each other.",
       }));
       return;
     }

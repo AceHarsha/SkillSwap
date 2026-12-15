@@ -1,6 +1,6 @@
 export const PARTICIPANT = {
-  NAME: "Harsh Vardhan",
-  ROLL_NUMBER: "2601030051",
+  NAME: process.env.NEXT_PUBLIC_DEVELOPER_NAME?.trim() || "Harsh Vardhan",
+  ROLL_NUMBER: process.env.NEXT_PUBLIC_ROLL_NUMBER?.trim() || "2601030051",
 } as const;
 
 export const POLICY = {
