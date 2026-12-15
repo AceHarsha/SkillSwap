@@ -1,48 +1,36 @@
-# SkillSwap V4.0 Verification Report
+# SkillSwap V8.0 Verification Report
 
 - **Developer**: Harsh Vardhan (`2601030051`)
-- **Audit Target**: V4.0 Compliance, LocalStorage Persistence, Credit Accounting, Interactive Browser & Production Readiness
+- **Repository**: https://github.com/AceHarsha/SkillSwap (`main`)
 
 ## 1. Automated Command Results
 
-| Check | Command | Result | Scope |
-|---|---|---|---|
-| Lint | `npm run lint` | PASS | ESLint across all app/domain/test files |
-| Typecheck | `npm run typecheck` | PASS | `tsc --noEmit` strict check |
-| Unit & Visual-Token Suite | `npm test` | PASS (`14/14`) | `tests/v3_domain.test.ts` (10), `tests/v3_store_and_visual.test.ts` (4) |
-| Production Build | `npm run build` | PASS | Next.js `16.5.1` Turbopack build |
-| Playwright Chromium E2E | `npm run test:e2e` | PASS (`4/4` specs) | `tests/e2e/skillswap.spec.ts` covering `P01–P12`, `B01–B06`, `T40–T56` |
+| Check | Command | Exit | Result | Scope |
+|---|---|---:|---|---|
+| Lint | `npm run lint` | 0 | **PASS** | ESLint across all TS/TSX source & tests |
+| Typecheck | `npm run typecheck` | 0 | **PASS** | Strict `tsc --noEmit` |
+| Unit + Coverage | `npm run test:coverage` | 0 | **PASS** (`19/19`) | `tests/v3_domain.test.ts` (10), `tests/v3_store_and_visual.test.ts` (4), `tests/v8_security_invariants.test.ts` (5, incl. 150-step fuzzing) |
+| Production Build | `npm run build` | 0 | **PASS** | Next.js `16.5.1` Turbopack build |
+| Playwright E2E + Axe | `npm run test:e2e` | 0 | **PASS** (`5/5`) | `tests/e2e/skillswap.spec.ts` (`P01–P12`, `B01–B06`, `T40–T56`, Axe WCAG 2.2 AA, XSS, Web Vitals) |
+| Dependency Audit | `npm audit` | 0 | **PASS** | `found 0 vulnerabilities` |
 
-## 2. Persistence Scenarios (`P01–P12`)
+## 2. Actual V8 Code Coverage (`lib/`)
 
-- **P01 Fresh initialization**: PASS (Playwright Chromium — 6 demo members, 10 starting credits, 12 offers, valid future slots).
-- **P02 Booking persistence**: PASS (Playwright Chromium — cost-3 booking deducts to 7, `-3` ledger entry, unique `SS-` ID, slot unavailable, survives reload).
-- **P03 Member-switching persistence**: PASS (Playwright Chromium — switch to Kabir `m2` and back to Aanya `m1`, independent wallets preserved).
-- **P04 Full refund persistence**: PASS (Playwright Chromium — `> 2h` cancel refunds `+3`, status `Cancelled`, slot reopens, persists after reload).
-- **P05 Partial refund persistence**: PASS (Playwright Chromium + Vitest — `< 2h` cost-3 cancel refunds `1` cr, records `2` cr in system `cancellationReserve`, persists after reload).
-- **P06 Mentor completion persistence**: PASS (Playwright Chromium — Ishita `m5` completes `SS-LIVE-3001`, earns `+3`, duplicate blocked, persists after reload).
-- **P07 Rating persistence**: PASS (Playwright Chromium — Rohan `m4` rates `SS-LIVE-3001` `5/5`, average updates, duplicate blocked, persists after reload).
-- **P08 Custom offer persistence**: PASS (Playwright Chromium — `"TypeScript Testing"` created with slot, appears in Marketplace, persists after reload).
-- **P09 Full browser restart**: PASS (Playwright `chromium.launchPersistentContext` — closed browser context and reopened origin, 7-credit wallet persisted).
-- **P10 Repeated refresh (5x)**: PASS (Playwright Chromium — 5 consecutive reloads produced no duplicate grants, bookings, or ledger entries).
-- **P11 Cross-route persistence**: PASS (Playwright Chromium — `/` -> `/marketplace` -> `/book/*` -> `/wallet` -> `/sessions` -> `/mentor` share consistent state).
-- **P12 Reset demo**: PASS (Playwright Chromium — `Keep as is` preserves changes; `Reset Demo` restores initial 6 members & 12 offers).
+Measured via `npm run test:coverage` (`@vitest/coverage-v8`):
+- **All `lib/` files**: `95.74%` Statements | `92.20%` Branches | `93.81%` Functions | `96.21%` Lines
+- `lib/domain/policy.ts`: `100%` Stmts | `100%` Branch | `100%` Funcs | `100%` Lines
+- `lib/data/seed.ts`: `100%` Stmts | `100%` Branch | `100%` Funcs | `100%` Lines
+- `lib/domain/engine.ts`: `97.51%` Stmts | `96.74%` Branch | `95.83%` Funcs | `97.36%` Lines
+- `lib/domain/selectors.ts`: `96.09%` Stmts | `88.54%` Branch | `93.10%` Funcs | `95.41%` Lines
+- `lib/data/store.ts`: `86.88%` Stmts | `77.27%` Branch | `85.71%` Funcs | `92.59%` Lines
+- `lib/domain/format.ts`: `85.71%` Stmts | `90.00%` Branch | `100%` Funcs | `84.21%` Lines
 
-## 3. Booking, Wallet, Sessions, Mentor & Marketplace Scenarios
+## 3. Accessibility & Performance Measurements (Playwright Chromium on `next start`)
 
-- **B01–B06 Booking guards**:
-  - `B01` Insufficient credits: PASS (Playwright + Vitest)
-  - `B02` Already occupied slot: PASS (Playwright + Vitest)
-  - `B03` Past slot: PASS (Vitest `T19` `startMs <= nowMs` rejected; UI exposes only future open slots)
-  - `B04` 4th active booking: PASS (Playwright + Vitest)
-  - `B05` Overlapping session: PASS (Playwright + Vitest; adjacent back-to-back allowed `T23`)
-  - `B06` Self-booking: PASS (Playwright + Vitest)
-- **Cancellation Boundaries & Costs `1..5`**: PASS (Vitest `T07, T08, T15–T18` — verified 120m exact, 120m - 1ms, cost 1 -> 0, cost 5 -> 2, cost 3 -> 1).
-- **Completion Boundaries**: PASS (Vitest `T10, T11, T20, T21` — exact `startMs` rejected, `startMs + 1ms` accepted, before-end accepted).
-- **Ratings**: PASS (Vitest `T12, T28, T29, T39` + Playwright `P07` — rejects `0`, `6`, `3.5`, `NaN`, duplicate, wrong learner, non-Completed).
-- **Responsive & Accessibility (`360px`, `390px`, `768px`, `1024px`, `1440px`, `1920px`)**: PASS (Playwright Chromium — zero horizontal overflow, above-fold identity & CTA visibility, keyboard Escape dialog focus restoration, `prefers-reduced-motion` support).
+- **Axe-Core WCAG 2.2 AA (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`)**: **0 critical** and **0 serious** violations on `/`, `/marketplace`, `/book/o01`, `/wallet`, `/sessions`, and `/mentor`.
+- **Viewports Verified (`0` horizontal overflow)**: `320px`, `360px`, `390px`, `768px`, `1024px`, `1440px`, `1920px`.
+- **Synthetic Landing Web Vitals**: `domContentLoadedMs: 5`, `loadMs: 12`, `fcpMs: 20`, `lcpMs: 20`, `cls: 0.0066`.
 
-## 4. Deployment Verification
+## 4. Deployment Status
 
-- **Temporary Preview (`https://instant-dune-nvkll2r.tmp.now`)**: Verified HTTP `200` on `/`, `/marketplace`, `/wallet`, `/sessions`, `/mentor`, `/book/o01` during deployment step; expires after 60 minutes.
-- **Permanent Production Domain**: BLOCKED pending manual Vercel login (`npx vercel login && npx vercel --prod` or importing `https://github.com/AceHarsha/SkillSwap` in Vercel Dashboard).
+- **Permanent Production Domain**: **BLOCKED** — local Vercel CLI is logged out and MCP `create_project` returned `403 forbidden`. Run `npx vercel login && npx vercel --prod` (or import `AceHarsha/SkillSwap` in Vercel Dashboard) for permanent public hosting.

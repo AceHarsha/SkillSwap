@@ -15,7 +15,7 @@ const MIN = 60_000;
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
-export const SEED_MEMBERS: Member[] = [
+const SEED_MEMBERS: Member[] = [
   { id: "m1", name: "Aanya Demo", startingCredits: 10, initials: "AD" },
   { id: "m2", name: "Kabir Demo", startingCredits: 10, initials: "KD" },
   { id: "m3", name: "Meera Demo", startingCredits: 10, initials: "MD" },

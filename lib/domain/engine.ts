@@ -54,24 +54,111 @@ export function assertInvariants(state: SkillSwapState): void {
     throw new DomainError("STORAGE_ERROR", "Unsupported state schema version.");
   }
 
+  const memberIds = new Set<string>();
   for (const m of state.members) {
-    const bal = getMemberBalance(state, m.id);
+    if (!m.id || typeof m.name !== "string" || m.startingCredits !== 10 || memberIds.has(m.id)) {
+      throw new DomainError("STORAGE_ERROR", "Invalid or duplicate member record.");
+    }
+    memberIds.add(m.id);
+  }
+  if (!memberIds.has(state.selectedMemberId)) {
+    throw new DomainError("STORAGE_ERROR", "Selected member missing from state.");
+  }
+
+  const offerMap = new Map<string, Offer>();
+  for (const o of state.offers) {
+    if (
+      !o.id ||
+      offerMap.has(o.id) ||
+      !memberIds.has(o.mentorId) ||
+      !(OFFER_CATEGORIES as readonly string[]).includes(o.category) ||
+      !(OFFER_LEVELS as readonly string[]).includes(o.level) ||
+      !(POLICY.DURATIONS_MINUTES as readonly number[]).includes(o.durationMinutes) ||
+      !Number.isInteger(o.cost) ||
+      o.cost < POLICY.COST_MIN ||
+      o.cost > POLICY.COST_MAX
+    ) {
+      throw new DomainError("STORAGE_ERROR", "Invalid offer record in persisted state.");
+    }
+    offerMap.set(o.id, o);
+  }
+
+  const slotMap = new Map<string, Slot>();
+  for (const s of state.slots) {
+    if (
+      !s.id ||
+      slotMap.has(s.id) ||
+      !offerMap.has(s.offerId) ||
+      !Number.isFinite(s.startMs) ||
+      !Number.isFinite(s.endMs) ||
+      s.endMs <= s.startMs
+    ) {
+      throw new DomainError("STORAGE_ERROR", "Invalid slot record in persisted state.");
+    }
+    slotMap.set(s.id, s);
+  }
+
+  // Build single-pass O(M + B + L) ledger indexes
+  const ledgerSumByMember = new Map<string, number>();
+  const ledgerByBooking = new Map<string, LedgerEntry[]>();
+  const seenLedgerIds = new Set<string>();
+
+  for (const entry of state.ledger) {
+    if (
+      !entry.id ||
+      seenLedgerIds.has(entry.id) ||
+      !memberIds.has(entry.memberId) ||
+      !Number.isInteger(entry.amount)
+    ) {
+      throw new DomainError("STORAGE_ERROR", "Invalid ledger entry in persisted state.");
+    }
+    seenLedgerIds.add(entry.id);
+    ledgerSumByMember.set(
+      entry.memberId,
+      (ledgerSumByMember.get(entry.memberId) ?? 0) + entry.amount,
+    );
+    const list = ledgerByBooking.get(entry.bookingId);
+    if (list) list.push(entry);
+    else ledgerByBooking.set(entry.bookingId, [entry]);
+  }
+
+  for (const m of state.members) {
+    const bal = m.startingCredits + (ledgerSumByMember.get(m.id) ?? 0);
     if (!Number.isInteger(bal) || bal < 0) {
       throw new DomainError("STORAGE_ERROR", "Negative or non-integer member balance.");
     }
   }
 
-  // Verify ledger cardinality invariants per booking
+  const bookingMap = new Map<string, Booking>();
+  const occupiedSlots = new Set<string>();
+
   for (const b of state.bookings) {
-    const debits = state.ledger.filter(
-      (l) => l.bookingId === b.id && l.type === "booking",
-    );
-    const refunds = state.ledger.filter(
-      (l) => l.bookingId === b.id && l.type === "refund",
-    );
-    const earnings = state.ledger.filter(
-      (l) => l.bookingId === b.id && l.type === "earning",
-    );
+    if (
+      !b.id ||
+      bookingMap.has(b.id) ||
+      !memberIds.has(b.learnerId) ||
+      !memberIds.has(b.mentorId) ||
+      b.learnerId === b.mentorId ||
+      !Number.isInteger(b.cost) ||
+      b.cost < POLICY.COST_MIN ||
+      b.cost > POLICY.COST_MAX
+    ) {
+      throw new DomainError("STORAGE_ERROR", "Invalid booking record in persisted state.");
+    }
+    bookingMap.set(b.id, b);
+
+    if (b.status === "Booked" || b.status === "Completed") {
+      if (occupiedSlots.has(b.slotId)) {
+        throw new DomainError("STORAGE_ERROR", "Duplicate slot occupancy detected.");
+      }
+      occupiedSlots.add(b.slotId);
+    }
+
+    const entries = ledgerByBooking.get(b.id) ?? [];
+    const debits = entries.filter((l) => l.type === "booking");
+    const refunds = entries.filter((l) => l.type === "refund");
+    const earnings = entries.filter((l) => l.type === "earning");
+
     if (debits.length !== 1 || debits[0].amount !== -b.cost) {
       throw new DomainError("STORAGE_ERROR", "Booking debit ledger invariant violated.");
     }
@@ -87,7 +174,28 @@ export function assertInvariants(state: SkillSwapState): void {
       if (earnings.length !== 0 || refunds.length !== 1) {
         throw new DomainError("STORAGE_ERROR", "Cancelled session refund invariant violated.");
       }
+    } else {
+      throw new DomainError("STORAGE_ERROR", "Invalid booking status in persisted state.");
     }
+  }
+
+  const reviewedBookings = new Set<string>();
+  for (const r of state.reviews) {
+    const b = bookingMap.get(r.bookingId);
+    if (
+      !r.id ||
+      reviewedBookings.has(r.bookingId) ||
+      !b ||
+      b.status !== "Completed" ||
+      b.learnerId !== r.learnerId ||
+      b.offerId !== r.offerId ||
+      !Number.isInteger(r.rating) ||
+      r.rating < POLICY.RATING_MIN ||
+      r.rating > POLICY.RATING_MAX
+    ) {
+      throw new DomainError("STORAGE_ERROR", "Invalid review record in persisted state.");
+    }
+    reviewedBookings.add(r.bookingId);
   }
 
   const conservation = getConservationSnapshot(state);
@@ -409,6 +517,9 @@ export function createOfferWithSlots(
   if (title.length < POLICY.TITLE_MIN || title.length > POLICY.TITLE_MAX) {
     fieldErrors.title = `Title must be ${POLICY.TITLE_MIN}–${POLICY.TITLE_MAX} characters.`;
   }
+  if (description.length > 1000) {
+    fieldErrors.description = "Description must be 1000 characters or fewer.";
+  }
   if (!(OFFER_CATEGORIES as readonly string[]).includes(category)) {
     fieldErrors.category = "Choose a valid category.";
   }
@@ -427,6 +538,8 @@ export function createOfferWithSlots(
   }
   if (!Array.isArray(input.slotStartsMs) || input.slotStartsMs.length === 0) {
     fieldErrors.slots = "Add at least one valid future time slot.";
+  } else if (input.slotStartsMs.length > 20) {
+    fieldErrors.slots = "Add at most 20 time slots per offer.";
   }
 
   const horizonEndMs = input.nowMs + POLICY.SLOT_HORIZON_DAYS * 24 * 3600_000;

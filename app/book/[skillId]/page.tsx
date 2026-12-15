@@ -41,6 +41,7 @@ export default function BookOfferPage() {
 
   const [selectedSlotId, setSelectedSlotId] = useState<string>("");
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmedBooking, setConfirmedBooking] = useState<Booking | null>(null);
 
@@ -95,7 +96,8 @@ export default function BookOfferPage() {
   const projectedBalance = selectedBalance - offer.cost;
 
   function handleConfirmBooking() {
-    if (!offer || !effectiveSelectedSlot) return;
+    if (!offer || !effectiveSelectedSlot || submitting) return;
+    setSubmitting(true);
     setError(null);
     try {
       const created = bookSlotAction({
@@ -117,6 +119,8 @@ export default function BookOfferPage() {
           : "Could not complete booking.";
       setError(msg);
       pushToast({ tone: "error", title: "Booking blocked", detail: msg });
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -393,6 +397,7 @@ export default function BookOfferPage() {
           ) : null
         }
         confirmLabel="Confirm Booking"
+        pending={submitting}
         onConfirm={handleConfirmBooking}
         onCancel={() => setConfirmOpen(false)}
       />

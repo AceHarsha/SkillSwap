@@ -27,6 +27,7 @@ import {
   isSlotOccupied,
 } from "@/lib/domain/selectors";
 import { formatLocalTimeRange, getLocalTimeZoneLabel } from "@/lib/domain/format";
+import { intervalsOverlap } from "@/lib/domain/engine";
 import { DomainError } from "@/lib/domain/types";
 
 function defaultDateTime(): { date: string; time: string } {
@@ -106,9 +107,8 @@ export default function MentorDeskPage() {
     const durationMs = durationMinutes * 60_000;
     const endMs = startMs + durationMs;
     if (
-      queuedSlots.some(
-        (existingStart) =>
-          existingStart < endMs && startMs < existingStart + durationMs,
+      queuedSlots.some((existingStart) =>
+        intervalsOverlap(existingStart, existingStart + durationMs, startMs, endMs),
       )
     ) {
       setFieldErrors((prev) => ({
@@ -241,11 +241,13 @@ export default function MentorDeskPage() {
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.title)}
+                aria-describedby={fieldErrors.title ? "offer-title-error" : undefined}
                 placeholder="e.g. TypeScript Fundamentals"
                 className="input-field mt-1 min-h-[42px] w-full px-3.5 py-2 text-sm"
               />
               {fieldErrors.title ? (
-                <p className="mt-1 text-xs font-medium text-[#B51B45]">
+                <p id="offer-title-error" className="mt-1 text-xs font-medium text-[#B51B45]">
                   {fieldErrors.title}
                 </p>
               ) : null}
@@ -349,10 +351,12 @@ export default function MentorDeskPage() {
                   step={1}
                   value={cost}
                   onChange={(e) => setCost(Number(e.target.value))}
+                  aria-invalid={Boolean(fieldErrors.cost)}
+                  aria-describedby={fieldErrors.cost ? "offer-cost-error" : undefined}
                   className="input-field mt-1 min-h-[42px] w-full px-3.5 py-2 text-sm"
                 />
                 {fieldErrors.cost ? (
-                  <p className="mt-1 text-xs font-medium text-[#B51B45]">
+                  <p id="offer-cost-error" className="mt-1 text-xs font-medium text-[#B51B45]">
                     {fieldErrors.cost}
                   </p>
                 ) : null}
@@ -369,11 +373,24 @@ export default function MentorDeskPage() {
               <textarea
                 id="offer-description"
                 rows={2}
+                maxLength={1000}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.description)}
+                aria-describedby={
+                  fieldErrors.description ? "offer-description-error" : undefined
+                }
                 placeholder="What will you cover in this session?"
                 className="input-field mt-1 w-full px-3.5 py-2 text-sm"
               />
+              {fieldErrors.description ? (
+                <p
+                  id="offer-description-error"
+                  className="mt-1 text-xs font-medium text-[#B51B45]"
+                >
+                  {fieldErrors.description}
+                </p>
+              ) : null}
             </div>
 
             {/* Slot Builder */}

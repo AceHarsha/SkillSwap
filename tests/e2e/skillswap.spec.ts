@@ -1,4 +1,5 @@
 import { test, expect, chromium, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -16,14 +17,15 @@ async function selectMember(page: Page, memberId: string) {
   await page.locator("#demo-member-select").selectOption(memberId);
 }
 
-test.describe("SkillSwap V4 Interactive Browser & Persistence Audit", () => {
-  test("P01, T46, T50–T56: landing identity above fold, responsiveness (360..1920), reduced motion & keyboard dialog", async ({
+test.describe("SkillSwap V8 Interactive, Security, Accessibility & Performance Audit", () => {
+  test("P01, T46, T50–T56: landing identity, responsiveness (320..1920), security headers, reduced motion & keyboard skip/dialog", async ({
     page,
   }) => {
     const errors: string[] = [];
     attachConsoleGuards(page, errors);
 
     const viewports = [
+      { width: 320, height: 700 },
       { width: 360, height: 740 },
       { width: 390, height: 844 },
       { width: 768, height: 1024 },
@@ -34,9 +36,17 @@ test.describe("SkillSwap V4 Interactive Browser & Persistence Audit", () => {
 
     for (const vp of viewports) {
       await page.setViewportSize(vp);
-      await page.goto("/");
+      const response = await page.goto("/");
+      expect(response?.status()).toBe(200);
 
-      // Identity visible above the fold without scrolling
+      if (vp.width === 1440) {
+        const headers = response?.headers() ?? {};
+        expect(headers["x-content-type-options"]).toBe("nosniff");
+        expect(headers["x-frame-options"]).toBe("DENY");
+        expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+        expect(headers["content-security-policy"]).toContain("default-src 'self'");
+      }
+
       const nameLoc = page.getByRole("main").getByText("Developed by Harsh Vardhan");
       const rollLoc = page.getByRole("main").getByText("Roll Number: 2601030051");
       await expect(nameLoc).toBeVisible();
@@ -46,14 +56,24 @@ test.describe("SkillSwap V4 Interactive Browser & Persistence Audit", () => {
       expect(rollBox).not.toBeNull();
       expect(rollBox!.y + rollBox!.height).toBeLessThan(vp.height);
 
-      // Primary CTA visible & unobstructed
       await expect(page.getByRole("link", { name: "Explore Skills" })).toBeVisible();
 
-      // V5 Brand Logo & Favicon integrity check
-      const logoCheck = await page.evaluate(() => {
+      // V5 Brand Logo & Favicon integrity check (scroll footer into view first so lazy footer logo loads)
+      await page.locator("footer").scrollIntoViewIfNeeded();
+      const logoCheck = await page.evaluate(async () => {
         const imgs = Array.from(document.querySelectorAll("img"));
         const symbolImgs = imgs.filter((img) =>
           img.getAttribute("src")?.includes("skillswap-symbol.webp"),
+        );
+        await Promise.all(
+          symbolImgs.map((img) =>
+            img.complete
+              ? Promise.resolve()
+              : new Promise<void>((resolve) => {
+                  img.addEventListener("load", () => resolve(), { once: true });
+                  img.addEventListener("error", () => resolve(), { once: true });
+                }),
+          ),
         );
         const loaded = symbolImgs.every(
           (img) =>
@@ -72,23 +92,23 @@ test.describe("SkillSwap V4 Interactive Browser & Persistence Audit", () => {
       expect(logoCheck.loaded).toBe(true);
       expect(logoCheck.faviconHref).toContain("favicon.ico");
 
-      // Zero horizontal overflow
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
       );
       expect(overflow).toBe(false);
     }
 
-    // Footer tagline & attribution present
     await expect(
       page.locator("footer").getByText("Exchange Knowledge · Learn Together"),
     ).toBeVisible();
 
-    // No auth warnings or login gate
     await expect(page.getByText(/Backend Configuration Required/i)).toHaveCount(0);
     await expect(page.getByText(/Roll Number Unset/i)).toHaveCount(0);
 
-    // Keyboard modal open + Escape focus restoration on Reset button
+    // Skip-to-content keyboard link + modal focus restoration
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
+
     const resetBtn = page.getByRole("button", { name: "Reset demo data" });
     await resetBtn.focus();
     await page.keyboard.press("Enter");
@@ -105,6 +125,75 @@ test.describe("SkillSwap V4 Interactive Browser & Persistence Audit", () => {
     expect(errors).toEqual([]);
   });
 
+  test("WCAG 2.2 AA Axe-Core automated accessibility scan across all routes + synthetic performance metrics", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    attachConsoleGuards(page, errors);
+
+    const routes = ["/", "/marketplace", "/book/o01", "/wallet", "/sessions", "/mentor"];
+    for (const route of routes) {
+      await page.goto(route);
+      await page.waitForLoadState("networkidle");
+
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+
+      const seriousOrCritical = results.violations.filter(
+        (v) => v.impact === "critical" || v.impact === "serious",
+      );
+      expect(
+        seriousOrCritical,
+        `Axe critical/serious violations on ${route}: ${JSON.stringify(seriousOrCritical, null, 2)}`,
+      ).toEqual([]);
+    }
+
+    // Measure real synthetic Chromium performance & Web Vitals (FCP, LCP, CLS) on landing page
+    await page.addInitScript(() => {
+      const w = window as unknown as {
+        __perfMetrics?: { lcpMs: number; cls: number };
+      };
+      w.__perfMetrics = { lcpMs: 0, cls: 0 };
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          w.__perfMetrics!.lcpMs = Math.max(w.__perfMetrics!.lcpMs, entry.startTime);
+        }
+      }).observe({ type: "largest-contentful-paint", buffered: true });
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as Array<PerformanceEntry & { value?: number; hadRecentInput?: boolean }>) {
+          if (!entry.hadRecentInput) {
+            w.__perfMetrics!.cls += entry.value ?? 0;
+          }
+        }
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    const perf = await page.evaluate(() => {
+      const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+      const paint = performance.getEntriesByType("paint");
+      const fcp = paint.find((p) => p.name === "first-contentful-paint")?.startTime ?? null;
+      const w = window as unknown as {
+        __perfMetrics?: { lcpMs: number; cls: number };
+      };
+      return {
+        domContentLoadedMs: nav ? Math.round(nav.domContentLoadedEventEnd) : null,
+        loadMs: nav ? Math.round(nav.loadEventEnd) : null,
+        fcpMs: fcp ? Math.round(fcp) : null,
+        lcpMs: Math.round(w.__perfMetrics?.lcpMs ?? 0),
+        cls: Number((w.__perfMetrics?.cls ?? 0).toFixed(4)),
+        transferSizeBytes: nav ? nav.transferSize : null,
+      };
+    });
+    console.log("SYNTHETIC_PERF_LANDING:", JSON.stringify(perf));
+    expect(perf.loadMs ?? 0).toBeLessThan(2500);
+    expect(perf.lcpMs).toBeLessThanOrEqual(2500);
+    expect(perf.cls).toBeLessThanOrEqual(0.1);
+
+    expect(errors).toEqual([]);
+  });
+
   test("T40–T42: marketplace 12+ offers, combined search/filter/sort, Fully Booked, Your offer & empty state", async ({
     page,
   }) => {
@@ -114,24 +203,20 @@ test.describe("SkillSwap V4 Interactive Browser & Persistence Audit", () => {
     await page.goto("/marketplace");
     await expect(page.getByText(/Showing 12 of 12 offers/)).toBeVisible();
 
-    // Fully Booked badge on Photography & Your offer on Public Speaking
     await expect(page.getByRole("button", { name: "Fully Booked" })).toBeDisabled();
     await expect(page.getByText("Your offer").first()).toBeVisible();
 
-    // Search by mentor name with whitespace + case insensitivity + Category + Level
     await page.getByLabel("Search skill offers").fill("  kabir  ");
     await page.getByRole("tab", { name: "Programming" }).click();
     await page.getByLabel("Filter by level").selectOption("Beginner");
     await expect(page.getByText("Showing 1 of 12 offers")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Python Basics" })).toBeVisible();
 
-    // No-results state + Clear all filters
     await page.getByLabel("Search skill offers").fill("nonexistent-xyz");
     await expect(page.getByText("No matching skill offers")).toBeVisible();
     await page.getByRole("button", { name: "Clear all filters" }).click();
     await expect(page.getByText("Showing 12 of 12 offers")).toBeVisible();
 
-    // Sort by rating high -> Figma UI Design (5.0) first
     await page.getByLabel("Sort offers").selectOption("rating-high");
     const firstTitle = await page.locator("article h2").first().textContent();
     expect(firstTitle).toBe("Figma UI Design");
@@ -139,7 +224,7 @@ test.describe("SkillSwap V4 Interactive Browser & Persistence Audit", () => {
     expect(errors).toEqual([]);
   });
 
-  test("P02–P08, P10–P12, B01–B06: full E2E booking, rejections, early/late cancel, completion, rating, custom offer, 5x refresh & reset", async ({
+  test("P02–P08, P10–P12, B01–B06 & XSS Safety: full E2E workflows, rejections, early/late cancel, completion, rating, XSS offer & reset", async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -151,7 +236,6 @@ test.describe("SkillSwap V4 Interactive Browser & Persistence Audit", () => {
     // P02: Book cost 3 (+5h slot on o01 Python Basics) as Aanya Demo (10 cr -> 7 cr)
     await page.goto("/book/o01");
     await expect(page.getByText("Current Balance")).toBeVisible();
-    // Pick the 2nd future slot (o01-s2, +5h) so we test early cancellation next
     const slotButtons = page.locator("section button", { hasText: "3 cr" });
     await expect(slotButtons).toHaveCount(3);
     await slotButtons.nth(1).click();
@@ -182,7 +266,7 @@ test.describe("SkillSwap V4 Interactive Browser & Persistence Audit", () => {
     await expect(page.getByText("7 credits")).toBeVisible();
     await expect(page.getByText(bookingIdText!).first()).toBeVisible();
 
-    // B05: Overlapping booking (+5h slot on o02 Figma UI Design overlaps o01-s2)
+    // B05: Overlapping booking
     await page.goto("/book/o02");
     await page.getByRole("button", { name: "Review & Confirm Booking" }).click();
     await page.getByRole("button", { name: "Confirm Booking", exact: true }).click();
@@ -208,7 +292,7 @@ test.describe("SkillSwap V4 Interactive Browser & Persistence Audit", () => {
     await expect(page.getByText(/Fully Booked — no open future slots/i)).toBeVisible();
     await expect(page.getByRole("button", { name: "No Open Slots" })).toBeDisabled();
 
-    // B01: Insufficient credits (switch to Rohan m4 with 4 cr, try Web Development o08 cost 5)
+    // B01: Insufficient credits
     await selectMember(page, "m4");
     await page.goto("/book/o08");
     await page.getByRole("button", { name: "Review & Confirm Booking" }).click();
@@ -219,7 +303,7 @@ test.describe("SkillSwap V4 Interactive Browser & Persistence Audit", () => {
         .getByText("Not enough credits. Choose a lower-cost session."),
     ).toBeVisible();
 
-    // P04: Switch back to Aanya (m1), cancel +5h booking early -> full +3 cr refund & persists
+    // P04: Early cancel -> full +3 cr refund
     await selectMember(page, "m1");
     await page.goto("/sessions");
     await page.getByRole("button", { name: "Cancel Session" }).click();
@@ -231,7 +315,7 @@ test.describe("SkillSwap V4 Interactive Browser & Persistence Audit", () => {
     await page.goto("/wallet");
     await expect(page.getByText("10 credits", { exact: true })).toBeVisible();
 
-    // P05: Late cancel (< 2h): book +1h slot on o01 (cost 3) and cancel -> refund 1 cr, reserve 2 cr
+    // P05: Late cancel (< 2h)
     await page.goto("/book/o01");
     await page.locator("section button", { hasText: "3 cr" }).first().click();
     await page.getByRole("button", { name: "Review & Confirm Booking" }).click();
@@ -252,7 +336,7 @@ test.describe("SkillSwap V4 Interactive Browser & Persistence Audit", () => {
     await page.goto("/wallet");
     await expect(page.getByText("8 credits")).toBeVisible();
 
-    // B04: 3 active booking cap for Aanya (book o03-s2, o05-s1, o07-s1 -> 3 active, 4th o04-s1 blocked)
+    // B04: 3 active booking cap
     for (const [offer, idx] of [
       ["o03", 0],
       ["o05", 0],
@@ -275,7 +359,7 @@ test.describe("SkillSwap V4 Interactive Browser & Persistence Audit", () => {
         ),
     ).toBeVisible();
 
-    // P06: Mentor completion persistence (switch to Ishita m5 -> /mentor -> complete SS-LIVE-3001)
+    // P06: Mentor completion persistence
     await selectMember(page, "m5");
     await page.goto("/mentor");
     const liveCard = page.locator("article", { hasText: "SS-LIVE-3001" });
@@ -287,7 +371,7 @@ test.describe("SkillSwap V4 Interactive Browser & Persistence Audit", () => {
       page.locator("article", { hasText: "SS-LIVE-3001" }).getByText("Completed"),
     ).toBeVisible();
 
-    // P07: Rating persistence (switch to Rohan m4 -> /sessions -> rate SS-LIVE-3001 5 stars)
+    // P07: Rating persistence
     await selectMember(page, "m4");
     await page.goto("/sessions");
     const rohanCard = page.locator("article", { hasText: "SS-LIVE-3001" });
@@ -299,34 +383,42 @@ test.describe("SkillSwap V4 Interactive Browser & Persistence Audit", () => {
       page.locator("article", { hasText: "SS-LIVE-3001" }).getByText("Saved review (5/5)"),
     ).toBeVisible();
 
-    // P08: Custom mentor offer persistence (invalid empty rejected first, then valid created)
+    // P08 + XSS Safety: Custom offer with script tag renders safely as literal text
     await page.goto("/mentor");
     await page.getByRole("button", { name: "Publish Offer to Marketplace" }).click();
     await expect(
       page.getByText("Title must be 3–80 characters.").first(),
     ).toBeVisible();
 
-    await page.getByLabel("Skill Title").fill("TypeScript Testing");
+    const xssTitle = `<script>window.__xss=1</script> TS Testing`;
+    await page.getByLabel("Skill Title").fill(xssTitle);
     await page.getByRole("button", { name: "Add Slot" }).click();
     await page.getByRole("button", { name: "Publish Offer to Marketplace" }).click();
-    await expect(page.getByRole("heading", { name: "TypeScript Testing" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: xssTitle })).toBeVisible();
     await page.reload();
     await page.goto("/marketplace");
-    await expect(page.getByRole("heading", { name: "TypeScript Testing" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: xssTitle })).toBeVisible();
+    const xssFlag = await page.evaluate(
+      () => (window as unknown as { __xss?: unknown }).__xss,
+    );
+    expect(xssFlag).toBeUndefined();
 
     // P12: Reset demo cancel vs confirm
     await page.getByRole("button", { name: "Reset demo data" }).click();
     await page.getByRole("button", { name: "Keep as is" }).click();
-    await expect(page.getByRole("heading", { name: "TypeScript Testing" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: xssTitle })).toBeVisible();
 
     await page.getByRole("button", { name: "Reset demo data" }).click();
     await page.getByRole("button", { name: "Reset Demo", exact: true }).click();
     await expect(page.locator("#demo-member-select")).toHaveValue("m1");
-    await expect(page.getByRole("heading", { name: "TypeScript Testing" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: xssTitle })).toHaveCount(0);
 
-    // Mobile 360px navigation check across routes
+    // Mobile 360px navigation check
     await page.setViewportSize({ width: 360, height: 740 });
-    await page.locator("nav[aria-label='Mobile Navigation']").getByRole("link", { name: "Wallet" }).click();
+    await page
+      .locator("nav[aria-label='Mobile Navigation']")
+      .getByRole("link", { name: "Wallet" })
+      .click();
     await expect(page).toHaveURL(/\/wallet$/);
     await expect(page.getByText("10 credits", { exact: true })).toBeVisible();
 
@@ -349,7 +441,6 @@ test.describe("SkillSwap V4 Interactive Browser & Persistence Audit", () => {
       await expect(page1.getByText("Session Booked Successfully!")).toBeVisible();
       await context1.close();
 
-      // Reopen fresh browser instance on same persistent profile
       const context2 = await chromium.launchPersistentContext(userDataDir, {
         headless: true,
       });

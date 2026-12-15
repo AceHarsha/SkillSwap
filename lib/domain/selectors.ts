@@ -1,6 +1,5 @@
 import type {
   Booking,
-  LedgerEntry,
   Member,
   Offer,
   Review,
@@ -278,9 +277,16 @@ export function getMentorOffersWithStats(
 }
 
 export function getConservationSnapshot(state: SkillSwapState) {
+  const ledgerByMember = new Map<string, number>();
+  for (const entry of state.ledger) {
+    ledgerByMember.set(
+      entry.memberId,
+      (ledgerByMember.get(entry.memberId) ?? 0) + entry.amount,
+    );
+  }
   const totalStarting = state.members.reduce((sum, m) => sum + m.startingCredits, 0);
   const sumMemberBalances = state.members.reduce(
-    (sum, m) => sum + getMemberBalance(state, m.id),
+    (sum, m) => sum + m.startingCredits + (ledgerByMember.get(m.id) ?? 0),
     0,
   );
   const reservedInBooked = state.bookings
@@ -303,11 +309,4 @@ export function getConservationSnapshot(state: SkillSwapState) {
 
 export function getMemberName(state: SkillSwapState, memberId: string): string {
   return getMemberById(state, memberId)?.name ?? "Member";
-}
-
-export function getLedgerForBooking(
-  state: SkillSwapState,
-  bookingId: string,
-): LedgerEntry[] {
-  return state.ledger.filter((l) => l.bookingId === bookingId);
 }

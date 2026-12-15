@@ -35,6 +35,16 @@ export function isValidStateShape(candidate: unknown): candidate is SkillSwapSta
   ) {
     return false;
   }
+  const allObjects = [
+    ...s.members,
+    ...s.offers,
+    ...s.slots,
+    ...s.bookings,
+    ...s.ledger,
+    ...s.reviews,
+    ...s.cancellationReserve,
+  ].every((item) => item !== null && typeof item === "object");
+  if (!allObjects) return false;
   if (!s.members.some((m) => m.id === s.selectedMemberId)) return false;
   return true;
 }
