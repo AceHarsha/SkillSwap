@@ -37,8 +37,8 @@ test.describe("SkillSwap V4 Interactive Browser & Persistence Audit", () => {
       await page.goto("/");
 
       // Identity visible above the fold without scrolling
-      const nameLoc = page.getByText("Developed by Harsh Vardhan");
-      const rollLoc = page.getByText("Roll Number: 2601030051");
+      const nameLoc = page.getByRole("main").getByText("Developed by Harsh Vardhan");
+      const rollLoc = page.getByRole("main").getByText("Roll Number: 2601030051");
       await expect(nameLoc).toBeVisible();
       await expect(rollLoc).toBeVisible();
 
@@ -49,12 +49,40 @@ test.describe("SkillSwap V4 Interactive Browser & Persistence Audit", () => {
       // Primary CTA visible & unobstructed
       await expect(page.getByRole("link", { name: "Explore Skills" })).toBeVisible();
 
+      // V5 Brand Logo & Favicon integrity check
+      const logoCheck = await page.evaluate(() => {
+        const imgs = Array.from(document.querySelectorAll("img"));
+        const symbolImgs = imgs.filter((img) =>
+          img.getAttribute("src")?.includes("skillswap-symbol.webp"),
+        );
+        const loaded = symbolImgs.every(
+          (img) =>
+            img.complete &&
+            img.naturalWidth > 0 &&
+            Math.abs(img.naturalWidth - img.naturalHeight) <= 4,
+        );
+        const favicon = document.querySelector('link[rel*="icon"]');
+        return {
+          count: symbolImgs.length,
+          loaded,
+          faviconHref: favicon?.getAttribute("href") ?? "",
+        };
+      });
+      expect(logoCheck.count).toBeGreaterThanOrEqual(2);
+      expect(logoCheck.loaded).toBe(true);
+      expect(logoCheck.faviconHref).toContain("favicon.ico");
+
       // Zero horizontal overflow
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
       );
       expect(overflow).toBe(false);
     }
+
+    // Footer tagline & attribution present
+    await expect(
+      page.locator("footer").getByText("Exchange Knowledge · Learn Together"),
+    ).toBeVisible();
 
     // No auth warnings or login gate
     await expect(page.getByText(/Backend Configuration Required/i)).toHaveCount(0);

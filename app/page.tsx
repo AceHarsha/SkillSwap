@@ -86,7 +86,8 @@ export default function LandingPage() {
         <div className="mt-5 grid gap-6 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-7">
             <p className="text-xs font-bold uppercase tracking-wider text-[#1B6485]">
-              SkillSwap · Peer Skill Exchange &amp; Time-Credit Platform
+              <span style={{ color: "var(--primary)" }}>Skill</span>
+              <span style={{ color: "var(--rose)" }}>Swap</span> · Exchange Knowledge · Learn Together
             </p>
             <h1
               className="mt-2 font-bold tracking-tight text-[#102C39]"

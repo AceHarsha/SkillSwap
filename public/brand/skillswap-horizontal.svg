@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 128" fill="none" role="img" aria-label="SkillSwap — Exchange Knowledge. Learn Together.">
+  <defs>
+    <linearGradient id="ssh-left" x1="18" y1="20" x2="72" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#70C1B3" />
+      <stop offset="55%" stop-color="#247BA0" />
+      <stop offset="100%" stop-color="#70C1B3" />
+    </linearGradient>
+    <linearGradient id="ssh-right" x1="56" y1="16" x2="110" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F3FFBD" />
+      <stop offset="35%" stop-color="#FF9A8B" />
+      <stop offset="100%" stop-color="#FF1654" />
+    </linearGradient>
+    <linearGradient id="ssh-gear" x1="82" y1="78" x2="98" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#247BA0" />
+      <stop offset="100%" stop-color="#FF1654" />
+    </linearGradient>
+  </defs>
+
+  <!-- Vector Symbol -->
+  <path d="M54 52 L28 26 C18 36 18 54 28 64 L54 90 C44 100 28 100 20 90 C12 80 14 66 24 56" stroke="url(#ssh-left)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M28 26 C38 16 56 16 66 26 L80 40" stroke="#70C1B3" stroke-width="13" stroke-linecap="round" />
+  <path d="M54 90 L80 64" stroke="#247BA0" stroke-width="13" stroke-linecap="round" />
+  <path d="M48 40 L74 14 C86 14 100 22 104 34 C108 46 104 58 94 66 L68 92" stroke="url(#ssh-right)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="0.92" />
+  <path d="M74 44 L100 70 C110 80 110 96 100 106 C90 114 74 114 64 104 L52 92" stroke="#FF1654" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="0.9" />
+  <circle cx="38" cy="40" r="5.5" fill="#F3FFBD" stroke="#247BA0" stroke-width="1.8" />
+  <circle cx="90" cy="86" r="5" stroke="url(#ssh-gear)" stroke-width="3" />
+
+  <!-- Wordmark + Tagline -->
+  <text x="142" y="66" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="48" font-weight="800" letter-spacing="-1">
+    <tspan fill="#247BA0">Skill</tspan><tspan fill="#FF1654">Swap</tspan>
+  </text>
+  <text x="144" y="96" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="18" font-weight="600" fill="#1B6485">
+    Exchange Knowledge · Learn Together
+  </text>
+</svg>

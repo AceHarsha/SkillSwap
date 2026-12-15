@@ -2,10 +2,10 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   AlertTriangle,
-  ArrowLeftRight,
   CalendarClock,
   Compass,
   GraduationCap,
@@ -17,7 +17,9 @@ import {
 } from "lucide-react";
 import { useSkillSwap } from "./SkillSwapProvider";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { BrandLockup } from "./BrandLockup";
 import { getMemberBalance } from "@/lib/domain/selectors";
+import { PARTICIPANT } from "@/lib/domain/policy";
 
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: Home },
@@ -45,24 +47,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen flex-col pb-24 md:pb-10">
+    <div className="flex min-h-screen flex-col pb-24 md:pb-8">
       {/* Floating Frosted Glass Navbar */}
       <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6">
-        <div className="glass-surface mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 sm:px-5">
+        <div className="glass-surface mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2.5 px-3.5 py-2 sm:px-5">
           <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="flex items-center gap-2 font-bold tracking-tight text-[#102C39]"
-            >
-              <span
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-sm"
-                style={{
-                  background: "linear-gradient(135deg, #247BA0 0%, #70C1B3 100%)",
-                }}
-              >
-                <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <span className="text-base sm:text-lg">SkillSwap</span>
+            <Link href="/" aria-label="SkillSwap home">
+              <BrandLockup variant="navbar" />
             </Link>
           </div>
 
@@ -96,22 +87,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           {/* Persistent Demo Member Switcher + Token Wallet Pill + Reset Demo */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {/* Token-shaped live wallet badge */}
             <Link
               href="/wallet"
               key={walletPulse?.key ?? "idle"}
-              className={`tabular-nums inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#70C1B3]/60 bg-[#B2DBBF]/55 px-3 py-1.5 text-xs font-bold text-[#14604F] hover:bg-[#B2DBBF]/80 sm:text-sm ${
+              className={`tabular-nums inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#70C1B3]/60 bg-[#B2DBBF]/55 px-2.5 py-1.5 text-xs font-bold text-[#14604F] hover:bg-[#B2DBBF]/80 sm:px-3 sm:text-sm ${
                 walletPulse ? "animate-token-pulse" : ""
               }`}
               title="Open Credit Wallet"
             >
-              <span
-                className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-extrabold text-white"
-                style={{ backgroundColor: "var(--primary-accessible)" }}
-              >
-                C
-              </span>
+              <Image
+                src="/brand/skillswap-symbol.webp"
+                alt=""
+                width={18}
+                height={18}
+                className="h-[18px] w-[18px] shrink-0 object-contain"
+              />
               <span>{hydrated ? `${selectedBalance} cr` : "— cr"}</span>
               {walletPulse ? (
                 <span className="rounded-full bg-white/85 px-1.5 py-0.2 text-[11px] font-extrabold text-[#1B6485]">
@@ -138,7 +130,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   disabled={!hydrated || !state}
                   value={selectedMember?.id ?? "m1"}
                   onChange={(e) => switchMember(e.target.value)}
-                  className="input-field min-h-[40px] max-w-[165px] cursor-pointer py-1.5 pr-3 pl-8 text-xs font-semibold sm:max-w-[210px] sm:text-sm"
+                  className="input-field min-h-[40px] max-w-[140px] cursor-pointer py-1.5 pr-2.5 pl-8 text-xs font-semibold sm:max-w-[205px] sm:pr-3 sm:text-sm"
                 >
                   {state
                     ? state.members.map((m) => (
@@ -193,6 +185,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-5 sm:px-6">
         {children}
       </main>
+
+      {/* Compact Brand Footer */}
+      <footer className="mx-auto mt-4 w-full max-w-[1280px] px-4 sm:px-6">
+        <div className="glass-surface flex flex-col items-start justify-between gap-4 px-5 py-4 sm:flex-row sm:items-center">
+          <BrandLockup variant="footer" />
+          <div className="flex flex-col items-start gap-1 text-xs text-[#37525C] sm:items-end">
+            <div className="font-semibold text-[#102C39]">
+              Developed by {PARTICIPANT.NAME} | Roll Number: {PARTICIPANT.ROLL_NUMBER}
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/marketplace" className="hover:text-[#1B6485] hover:underline">
+                Marketplace
+              </Link>
+              <Link href="/wallet" className="hover:text-[#1B6485] hover:underline">
+                Wallet
+              </Link>
+              <Link href="/sessions" className="hover:text-[#1B6485] hover:underline">
+                My Sessions
+              </Link>
+              <Link href="/mentor" className="hover:text-[#1B6485] hover:underline">
+                Mentor Desk
+              </Link>
+            </div>
+          </div>
+        </div>
+      </footer>
 
       {/* Mobile Bottom Navigation */}
       <nav

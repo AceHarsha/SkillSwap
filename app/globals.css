@@ -242,10 +242,10 @@ textarea:focus-visible {
 }
 
 /* State-driven bounded animations */
-@keyframes orbit-reveal {
+@keyframes hero-logo-enter {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.97);
+    transform: translateY(10px) scale(0.94);
   }
   to {
     opacity: 1;
@@ -253,27 +253,28 @@ textarea:focus-visible {
   }
 }
 
-@keyframes orbit-float-once {
-  0% {
+@keyframes hero-logo-float {
+  0%,
+  100% {
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-6px);
-  }
-  100% {
-    transform: translateY(0);
+    transform: translateY(-7px);
   }
 }
 
 @keyframes token-pulse {
   0% {
     transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(36, 123, 160, 0.32);
   }
   45% {
-    transform: scale(1.08);
+    transform: scale(1.07);
+    box-shadow: 0 0 0 8px rgba(112, 193, 179, 0);
   }
   100% {
     transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(36, 123, 160, 0);
   }
 }
 
@@ -293,7 +294,11 @@ textarea:focus-visible {
 }
 
 .animate-orbit-reveal {
-  animation: orbit-reveal 550ms var(--ease-out) 1 both, orbit-float-once 4.5s ease-in-out 550ms 1;
+  animation: hero-logo-enter 650ms var(--ease-out) 1 both;
+}
+
+.animate-orbit-float {
+  animation: hero-logo-float 6s ease-in-out infinite;
 }
 
 .animate-token-pulse {

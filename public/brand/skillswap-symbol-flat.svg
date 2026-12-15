@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="SkillSwap interconnected knowledge exchange symbol">
+  <defs>
+    <linearGradient id="ss-left-loop" x1="18" y1="20" x2="72" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#70C1B3" />
+      <stop offset="55%" stop-color="#247BA0" />
+      <stop offset="100%" stop-color="#70C1B3" />
+    </linearGradient>
+    <linearGradient id="ss-right-loop" x1="56" y1="16" x2="110" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F3FFBD" />
+      <stop offset="35%" stop-color="#FF9A8B" />
+      <stop offset="100%" stop-color="#FF1654" />
+    </linearGradient>
+    <linearGradient id="ss-gear" x1="82" y1="78" x2="98" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#247BA0" />
+      <stop offset="100%" stop-color="#FF1654" />
+    </linearGradient>
+  </defs>
+
+  <!-- Left Teal-to-Ocean Loop -->
+  <path
+    d="M54 52 L28 26 C18 36 18 54 28 64 L54 90 C44 100 28 100 20 90 C12 80 14 66 24 56"
+    stroke="url(#ss-left-loop)"
+    stroke-width="14"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M28 26 C38 16 56 16 66 26 L80 40"
+    stroke="#70C1B3"
+    stroke-width="14"
+    stroke-linecap="round"
+  />
+  <path
+    d="M54 90 L80 64"
+    stroke="#247BA0"
+    stroke-width="14"
+    stroke-linecap="round"
+  />
+
+  <!-- Right Cream-to-Electric-Rose Loop -->
+  <path
+    d="M48 40 L74 14 C86 14 100 22 104 34 C108 46 104 58 94 66 L68 92"
+    stroke="url(#ss-right-loop)"
+    stroke-width="14"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    opacity="0.92"
+  />
+  <path
+    d="M74 44 L100 70 C110 80 110 96 100 106 C90 114 74 114 64 104 L52 92"
+    stroke="#FF1654"
+    stroke-width="14"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    opacity="0.9"
+  />
+
+  <!-- Upper-Left Lightbulb -->
+  <circle cx="38" cy="40" r="6" fill="#F3FFBD" stroke="#247BA0" stroke-width="1.8" />
+  <path d="M35.5 47 H40.5 M36.5 49.5 H39.5" stroke="#247BA0" stroke-width="1.8" stroke-linecap="round" />
+
+  <!-- Lower-Right Gear -->
+  <circle cx="90" cy="86" r="5.5" stroke="url(#ss-gear)" stroke-width="3.2" />
+  <path
+    d="M90 77.5 V80 M90 92 V94.5 M81.5 86 H84 M96 86 H98.5 M84 80 L85.8 81.8 M94.2 90.2 L96 92 M96 80 L94.2 81.8 M85.8 90.2 L84 92"
+    stroke="url(#ss-gear)"
+    stroke-width="2"
+    stroke-linecap="round"
+  />
+</svg>

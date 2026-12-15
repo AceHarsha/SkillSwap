@@ -1,36 +1,37 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowLeftRight, Code2, Languages, Music, Palette } from "lucide-react";
+import Image from "next/image";
+import { Code2, Languages, Music, Palette } from "lucide-react";
 
 const ORBIT_CHIPS = [
   {
     label: "Code",
     icon: Code2,
-    position: "top-2 left-4 sm:top-4 sm:left-6",
+    position: "top-1 left-2 sm:top-3 sm:left-4",
     bg: "rgba(36, 123, 160, 0.14)",
     color: "#1B6485",
   },
   {
     label: "Design",
     icon: Palette,
-    position: "top-2 right-4 sm:top-4 sm:right-6",
+    position: "top-1 right-2 sm:top-3 sm:right-4",
     bg: "rgba(112, 193, 179, 0.28)",
     color: "#14604F",
   },
   {
     label: "Languages",
     icon: Languages,
-    position: "bottom-2 left-3 sm:bottom-4 sm:left-5",
-    bg: "rgba(178, 219, 191, 0.55)",
+    position: "bottom-2 left-1 sm:bottom-5 sm:left-3",
+    bg: "rgba(178, 219, 191, 0.58)",
     color: "#14604F",
   },
   {
     label: "Music",
     icon: Music,
-    position: "bottom-2 right-4 sm:bottom-4 sm:right-6",
-    bg: "rgba(243, 255, 189, 0.88)",
-    color: "#3F3800",
+    position: "bottom-2 right-2 sm:bottom-5 sm:right-4",
+    bg: "rgba(255, 22, 84, 0.12)",
+    color: "#B51B45",
   },
 ] as const;
 
@@ -85,93 +86,87 @@ export function SkillExchangeOrbit() {
       aria-hidden="true"
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="animate-orbit-reveal relative mx-auto flex h-[170px] w-full max-w-[340px] select-none items-center justify-center sm:h-[260px] sm:max-w-[380px]"
+      className="animate-orbit-reveal relative mx-auto flex h-[210px] w-full max-w-[330px] select-none items-center justify-center sm:h-[310px] sm:max-w-[390px]"
       style={{ perspective: "var(--depth-perspective)" }}
     >
       <div
-        className="relative flex h-full w-full items-center justify-center transition-transform duration-150 ease-out"
+        className="relative flex h-full w-full items-center justify-center transition-transform duration-200 ease-out"
         style={{
           transformStyle: "preserve-3d",
           transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
         }}
       >
-        {/* Outer soft glow */}
+        {/* Ambient mint, ocean blue & selective rose aura */}
         <div
-          className="pointer-events-none absolute h-36 w-36 rounded-full opacity-75 sm:h-52 sm:w-52"
+          className="pointer-events-none absolute h-44 w-44 rounded-full opacity-85 sm:h-64 sm:w-64"
           style={{
             background:
-              "radial-gradient(circle, rgba(112,193,179,0.34) 0%, rgba(243,255,189,0.28) 55%, transparent 72%)",
+              "radial-gradient(circle at 35% 40%, rgba(112,193,179,0.34), transparent 62%), radial-gradient(circle at 68% 60%, rgba(255,22,84,0.14), transparent 60%), radial-gradient(circle at 50% 50%, rgba(243,255,189,0.4), transparent 72%)",
           }}
         />
 
-        {/* Interlocking elliptical translucent rings */}
+        {/* Subtle orbital paths */}
         <svg
-          viewBox="0 0 320 220"
+          viewBox="0 0 360 280"
           className="pointer-events-none absolute inset-0 h-full w-full"
           fill="none"
         >
           <defs>
-            <linearGradient id="orbitRingA" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#247BA0" stopOpacity="0.65" />
-              <stop offset="100%" stopColor="#70C1B3" stopOpacity="0.35" />
+            <linearGradient id="orbitPathA" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#247BA0" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#70C1B3" stopOpacity="0.25" />
             </linearGradient>
-            <linearGradient id="orbitRingB" x1="1" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#70C1B3" stopOpacity="0.7" />
-              <stop offset="100%" stopColor="#B2DBBF" stopOpacity="0.45" />
+            <linearGradient id="orbitPathB" x1="1" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FF1654" stopOpacity="0.35" />
+              <stop offset="100%" stopColor="#70C1B3" stopOpacity="0.35" />
             </linearGradient>
           </defs>
           <ellipse
-            cx="160"
-            cy="110"
-            rx="118"
-            ry="54"
-            transform="rotate(-16 160 110)"
-            stroke="url(#orbitRingA)"
-            strokeWidth="2.5"
-            fill="rgba(255,255,255,0.16)"
+            cx="180"
+            cy="140"
+            rx="144"
+            ry="82"
+            transform="rotate(-14 180 140)"
+            stroke="url(#orbitPathA)"
+            strokeWidth="2"
+            fill="rgba(255,255,255,0.18)"
           />
           <ellipse
-            cx="160"
-            cy="110"
-            rx="118"
-            ry="54"
-            transform="rotate(18 160 110)"
-            stroke="url(#orbitRingB)"
-            strokeWidth="2.5"
-            strokeDasharray="7 5"
+            cx="180"
+            cy="140"
+            rx="144"
+            ry="82"
+            transform="rotate(14 180 140)"
+            stroke="url(#orbitPathB)"
+            strokeWidth="1.8"
+            strokeDasharray="6 6"
           />
-          {/* Specular glints */}
-          <circle cx="72" cy="72" r="4" fill="#247BA0" fillOpacity="0.55" />
-          <circle cx="250" cy="144" r="4.5" fill="#70C1B3" fillOpacity="0.75" />
-          <circle cx="242" cy="64" r="3" fill="#FF1654" fillOpacity="0.45" />
         </svg>
 
-        {/* Raised 3D-styled central time-credit token */}
+        {/* Ground contact shadow */}
         <div
-          className="relative flex h-24 w-24 flex-col items-center justify-center rounded-full sm:h-32 sm:w-32"
+          className="pointer-events-none absolute bottom-3 h-5 w-36 rounded-full blur-md sm:bottom-5 sm:w-48"
           style={{
-            transform: "translateZ(26px)",
-            background:
-              "linear-gradient(145deg, rgba(255,255,255,0.96) 0%, #E8F2EF 65%, #B2DBBF 100%)",
-            border: "2px solid rgba(255, 255, 255, 0.9)",
-            boxShadow:
-              "0 14px 30px rgba(36, 123, 160, 0.22), inset 0 2px 6px rgba(255,255,255,0.95), inset 0 -4px 8px rgba(36,123,160,0.16)",
+            background: "rgba(36, 123, 160, 0.2)",
           }}
+        />
+
+        {/* Official Soft Glass 3D SkillSwap Symbol */}
+        <div
+          className="animate-orbit-float pointer-events-none relative flex items-center justify-center"
+          style={{ transform: "translateZ(26px)" }}
         >
-          <span
-            className="flex h-10 w-10 items-center justify-center rounded-full text-white shadow-xs sm:h-12 sm:w-12"
-            style={{
-              background: "linear-gradient(135deg, #247BA0 0%, #70C1B3 100%)",
-            }}
-          >
-            <ArrowLeftRight className="h-5 w-5 sm:h-6 sm:w-6" />
-          </span>
-          <span className="mt-1 text-[10px] font-bold tracking-wider uppercase text-[#102C39] sm:text-xs">
-            Time Credit
-          </span>
+          <Image
+            src="/brand/skillswap-symbol.webp"
+            alt=""
+            width={280}
+            height={280}
+            priority
+            className="h-[180px] w-[180px] object-contain drop-shadow-[0_14px_26px_rgba(36,123,160,0.18)] sm:h-[270px] sm:w-[270px]"
+          />
         </div>
 
-        {/* 4 Orbiting skill domain chips */}
+        {/* 4 Floating Skill Chips */}
         {ORBIT_CHIPS.map((chip) => {
           const Icon = chip.icon;
           return (
@@ -181,7 +176,7 @@ export function SkillExchangeOrbit() {
               style={{
                 backgroundColor: chip.bg,
                 color: chip.color,
-                transform: "translateZ(18px)",
+                transform: "translateZ(22px)",
                 boxShadow:
                   "0 6px 14px rgba(36, 123, 160, 0.14), inset 0 1px 0 rgba(255,255,255,0.85)",
               }}

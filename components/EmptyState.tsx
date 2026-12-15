@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 
 type IllustrationKind = "search" | "wallet" | "clock" | "book";
 
@@ -9,8 +10,15 @@ function PaletteIllustration({ kind }: { kind: IllustrationKind }) {
   return (
     <div
       aria-hidden="true"
-      className="neo-tile flex h-16 w-16 items-center justify-center p-2"
+      className="neo-tile relative flex h-16 w-16 items-center justify-center p-2"
     >
+      <Image
+        src="/brand/skillswap-symbol.webp"
+        alt=""
+        width={18}
+        height={18}
+        className="absolute -top-1.5 -right-1.5 h-[18px] w-[18px] rounded-full bg-white/90 object-contain p-0.5 shadow-xs"
+      />
       <svg viewBox="0 0 64 64" className="h-12 w-12" fill="none">
         <circle cx="32" cy="32" r="26" fill="#B2DBBF" fillOpacity="0.45" />
         {kind === "search" ? (
